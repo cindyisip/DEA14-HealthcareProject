@@ -69,3 +69,26 @@ JOIN (
   FROM cms.fact_daily_staffing
   GROUP BY state_code
 ) s ON s.state_code = r.state_code;
+
+-- 6. The 10 lowest-staffed facilities
+SELECT f.provider_name,
+       ROUND(AVG(s.hprd_total), 2) AS nurse_hours_per_resident_day
+FROM cms.fact_daily_staffing s
+JOIN cms.dim_facility f ON f.ccn = s.ccn
+WHERE s.hprd_total >= 1
+GROUP BY f.provider_name
+HAVING COUNT(s.hprd_total) >= 80
+ORDER BY AVG(s.hprd_total)
+LIMIT 10;
+
+-- 7. Two facilities with unrealistic records, the reason for the filters in query 6
+SELECT f.provider_name,
+       MAX(f.certified_beds) AS certified_beds,
+       MAX(s.mds_census) AS highest_residents,
+       COUNT(*) AS days_reported,
+       SUM(CASE WHEN s.total_nurse_hrs = 0 THEN 1 ELSE 0 END) AS days_zero_hours
+FROM cms.fact_daily_staffing s
+JOIN cms.dim_facility f ON f.ccn = s.ccn
+WHERE f.provider_name ILIKE '%bear mountain%'
+   OR f.provider_name ILIKE '%sylvia thompson%'
+GROUP BY f.provider_name;

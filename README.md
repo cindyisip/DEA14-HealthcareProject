@@ -56,9 +56,15 @@ The 11 lowest states:
 
 ### Chart 3: Nurse hours per resident day by ownership type
 
-State government facilities are highest (5.14) and for-profit partnerships are lowest (3.64). The screenshot shows the 10 lowest types.
+State government facilities are highest (5.14) and for-profit partnerships are lowest (3.64). The data has 13 ownership types.
 
-![Chart 3](images/chart_3_nurse_hours_by_ownership.png)
+The 10 highest types:
+
+![Chart 3, highest types](images/chart_3_nurse_hours_by_ownership_highest.png)
+
+The 10 lowest types:
+
+![Chart 3, lowest types](images/chart_3_nurse_hours_by_ownership.png)
 
 ### Chart 4: Daily nurse hours
 
@@ -90,28 +96,12 @@ Scrolled down to the 10th facility:
 
 The chart leaves out days below 1 nurse hour per resident, and facilities with fewer than 80 of the 91 days of usable data, because some source records are not realistic. Two examples:
 
-| Facility | What the CMS file shows | Why it is not realistic | Queries |
-| --- | --- | --- | --- |
-| Bear Mountain | 0 nurse hours on 87 of 91 days, with about 134 residents | A facility with residents cannot run without nurses, so the hours were most likely not reported | [CHECK 9](sql/03_verify_staffing_metrics_redshift.sql#L198), [CHECK 10](sql/03_verify_staffing_metrics_redshift.sql#L221), [RAW CHECK 2](sql/04_verify_raw_cms_files_athena.sql#L22) |
-| Sylvia Thompson | Resident counts in the millions on some days | The count is far above its certified beds and pushes nurse hours per resident day close to 0 | [CHECK 11](sql/03_verify_staffing_metrics_redshift.sql#L243), [RAW CHECK 4](sql/04_verify_raw_cms_files_athena.sql#L68) |
+| Facility | What the CMS file shows | Why it is not realistic |
+| --- | --- | --- |
+| Bear Mountain | 0 nurse hours on 87 of 91 days, with about 134 residents | A facility with residents cannot run without nurses, so the hours were most likely not reported |
+| Sylvia Thompson | Resident counts in the millions on some days | The count is far above its certified beds and pushes nurse hours per resident day close to 0 |
 
-The CHECK queries read the Redshift tables. The RAW CHECK queries read the original CMS files in Athena, to confirm that the values come from the source and not from the transform job.
-
-## Verification queries
-
-Each query states its purpose and expected result in its comments. All of them only read data.
-
-| Query | What it verifies |
-| --- | --- |
-| [CHECK 1](sql/03_verify_staffing_metrics_redshift.sql#L12) | Row counts of the five tables |
-| [CHECK 2](sql/03_verify_staffing_metrics_redshift.sql#L26) and [CHECK 3](sql/03_verify_staffing_metrics_redshift.sql#L49) | Occupancy, overall and by state (Chart 5) |
-| [CHECK 4](sql/03_verify_staffing_metrics_redshift.sql#L69) and [CHECK 5](sql/03_verify_staffing_metrics_redshift.sql#L89) | Rehospitalization measure, and its comparison with nurse hours (Chart 6) |
-| [CHECK 6](sql/03_verify_staffing_metrics_redshift.sql#L121) and [CHECK 7](sql/03_verify_staffing_metrics_redshift.sql#L146) | Lowest-staffed facilities, before and after the two filters (Chart 7) |
-| [CHECK 8](sql/03_verify_staffing_metrics_redshift.sql#L166) | Missouri compared with North Dakota (Charts 2 and 5) |
-| [CHECK 9](sql/03_verify_staffing_metrics_redshift.sql#L198) and [CHECK 10](sql/03_verify_staffing_metrics_redshift.sql#L221) | Bear Mountain, days with zero nurse hours |
-| [CHECK 11](sql/03_verify_staffing_metrics_redshift.sql#L243) | Sylvia Thompson, resident counts in the millions |
-| [CHECK 12](sql/03_verify_staffing_metrics_redshift.sql#L265) and [CHECK 13](sql/03_verify_staffing_metrics_redshift.sql#L286) | Other facilities with unrealistic resident counts, and their effect on occupancy |
-| [RAW CHECK 1](sql/04_verify_raw_cms_files_athena.sql#L13) to [RAW CHECK 4](sql/04_verify_raw_cms_files_athena.sql#L68) | The original CMS files: crawler row count, zero-hour days, rehospitalization scores and resident counts |
+The query for these two facilities is number 7 in `sql/02_checks_and_metrics.sql`.
 
 ## Files
 
@@ -121,9 +111,7 @@ Each query states its purpose and expected result in its comments. All of them o
 | `glue/dea14_glue_ingest_01.py` | Glue job 1 (Python shell): copies the CSV files from Google Drive to S3 |
 | `glue/dea14_glue_transform_01.py` | Glue job 2 (Spark): cleans the data and loads the Redshift tables |
 | `sql/01_star_schema.sql` | Creates the `cms` schema and its five tables |
-| `sql/02_checks_and_metrics.sql` | Row counts, occupancy, quality measures and rehospitalization queries |
-| `sql/03_verify_staffing_metrics_redshift.sql` | Queries to check the Redshift tables, including Missouri against North Dakota, Bear Mountain and Sylvia Thompson |
-| `sql/04_verify_raw_cms_files_athena.sql` | Queries to check the source CMS files in Athena, before any cleaning |
+| `sql/02_checks_and_metrics.sql` | Row counts and the metric queries: occupancy, rehospitalization and lowest-staffed facilities |
 
 ## Configuration
 
